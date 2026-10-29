@@ -1,0 +1,63 @@
+{
+  "finalidade": "TRT",
+  "descricao": "Simulado para Tribunal Regional do Trabalho - Analista e Técnico Judiciário",
+  "arquivo_origem": "trt_direito_e_processo_trabalho.json",
+  "disciplinas": {
+    "Direito_do_Trabalho": [
+      {
+        "texto_base": "Considere as normas vigentes na Consolidação das Leis do Trabalho (CLT) a respeito do regime de teletrabalho e do contrato individual de trabalho.",
+        "enunciado": "A respeito do regime de teletrabalho, assinale a alternativa correta em consonância com as disposições da CLT:",
+        "alternativas": {
+          "A": "O comparecimento às dependências do empregador para a realização de atividades presenciais descaracteriza de pleno direito o regime de teletrabalho.",
+          "B": "A alteração do regime presencial para o de teletrabalho poderá ser realizada por determinação unilateral do empregador, sem necessidade de concordância do empregado.",
+          "C": "O tempo de uso de equipamentos tecnológicos e de infraestrutura fora da jornada normal de trabalho não constitui tempo à disposição, regime de prontidão ou sobreaviso, salvo previsão em acordo ou convenção coletiva.",
+          "D": "O empregado submetido ao regime de teletrabalho não tem direito à percepção do salário mínimo legal ou piso da categoria.",
+          "E": "O empregador não tem obrigação de instruir os empregados quanto às precauções para evitar acidentes de trabalho no teletrabalho."
+        },
+        "gabarito": "C",
+        "justificativa": "Nos termos do Art. 75-B, § 5º da CLT, o uso de equipamentos tecnológicos fora da jornada não constitui tempo à disposição, salvo disposição em acordo individual ou coletivo."
+      },
+      {
+        "texto_base": "A rescisão do contrato de trabalho por acordo entre empregado e empregador foi introduzida pela Lei nº 13.467/2017 (Art. 484-A da CLT).",
+        "enunciado": "Na hipótese de extinção do contrato de trabalho por acordo mútuo entre empregado e empregador, serão devidos pela metade:",
+        "alternativas": {
+          "A": "o aviso prévio, se indenizado, e a indenização sobre o saldo do FGTS (20%).",
+          "B": "as férias vencidas e o 13º salário integral.",
+          "C": "o saldo de salário dos dias trabalhados no mês da rescisão.",
+          "D": "as guias do seguro-desemprego, recebendo o empregado 50% das parcelas.",
+          "E": "o adicional de insalubridade acumulado no ano."
+        },
+        "gabarito": "A",
+        "justificativa": "O Art. 484-A da CLT estabelece que na rescisão por acordo mútuo são pagos pela metade: o aviso prévio indenizado e a multa rescisória do FGTS (20%, ou seja, metade dos 40%). As demais verbas trabalhistas são pagas na integralidade."
+      }
+    ],
+    "Direito_Processual_do_Trabalho": [
+      {
+        "texto_base": "No processo judiciário do trabalho, a contagem de prazos e as nulidades processuais possuem regramento próprio na CLT.",
+        "enunciado": "Nos termos do Art. 775 da CLT, a contagem dos prazos processuais na Justiça do Trabalho opera-se:",
+        "alternativas": {
+          "A": "em dias corridos, não se interrompendo aos sábados, domingos e feriados.",
+          "B": "em dias úteis, com exclusão do dia do começo e inclusão do dia do vencimento.",
+          "C": "exclusivamente em semanas completas de expediente ininterrupto.",
+          "D": "em dias corridos, mas com suspensão obrigatória durante o recesso de julho.",
+          "E": "apenas por intimação pessoal do advogado constituído sob pena de nulidade absoluta."
+        },
+        "gabarito": "B",
+        "justificativa": "O Art. 775 da CLT (com a redação dada pela Reforma Trabalhista) dispõe que os prazos processuais na Justiça do Trabalho serão contados em dias úteis, excluindo o dia do início e incluindo o dia do vencimento."
+      },
+      {
+        "texto_base": "O depósito recursal é pressuposto objetivo de admissibilidade dos recursos na Justiça do Trabalho.",
+        "enunciado": "De acordo com o Art. 899 da CLT, são isentos do recolhimento de depósito recursal:",
+        "alternativas": {
+          "A": "as microempresas e as empresas de pequeno porte.",
+          "B": "as entidades sem fins lucrativos e os empregadores domésticos.",
+          "C": "os beneficiários da justiça gratuita, as entidades filantrópicas e as empresas em recuperação judicial.",
+          "D": "as empresas públicas federais que atuem em regime de concorrência.",
+          "E": "todas as pessoas jurídicas de direito privado em dissídios individuais."
+        },
+        "gabarito": "C",
+        "justificativa": "O Art. 899, § 10 da CLT estabelece que são isentos do depósito recursal: os beneficiários da justiça gratuita, as entidades filantrópicas e as empresas em recuperação judicial (para entidades sem fins lucrativos, microempresas e domésticos o valor é reduzido pela metade, mas não isento)."
+      }
+    ]
+  }
+}

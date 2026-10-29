@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Perfil do aluno, credenciais e progresso de estudos multi-dispositivo",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "Nome de usuário único normalizado",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "password": {
+          "type": "string",
+          "description": "Senha do usuário",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "nome": {
+          "type": "string",
+          "description": "Nome completo do aluno",
+          "maxLength": 128
+        },
+        "criadoEm": {
+          "type": "number",
+          "description": "Timestamp de criação da conta"
+        },
+        "simuladosConcluidos": {
+          "type": "number",
+          "description": "Total de simulados finalizados"
+        },
+        "totalQuestoesRespondidas": {
+          "type": "number",
+          "description": "Total de questões respondidas"
+        },
+        "totalAcertos": {
+          "type": "number",
+          "description": "Total de acertos acumulados"
+        },
+        "totalErros": {
+          "type": "number",
+          "description": "Total de erros acumulados"
+        },
+        "aproveitamentoGeral": {
+          "type": "number",
+          "description": "Percentual geral de aproveitamento"
+        },
+        "progressoArquivos": {
+          "type": "object",
+          "description": "Progresso detalhado por arquivo e banco de questões (questões já respondidas, erradas e último índice)"
+        }
+      },
+      "required": [
+        "username",
+        "password",
+        "nome"
+      ]
+    },
+    "Banco": {
+      "title": "Banco",
+      "description": "Banco de questões personalizado enviado pelo usuário sincronizado em nuvem",
+      "type": "object",
+      "properties": {
+        "bancoId": {
+          "type": "string",
+          "description": "Identificador do banco"
+        },
+        "filename": {
+          "type": "string",
+          "description": "Nome do arquivo"
+        },
+        "arquivo_origem": {
+          "type": "string",
+          "description": "Nome de origem"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título da prova ou simulado"
+        },
+        "finalidade": {
+          "type": "string",
+          "description": "Finalidade / tópico (TRT, PRF, etc.)"
+        },
+        "totalQuestoes": {
+          "type": "number",
+          "description": "Quantidade de questões"
+        }
+      },
+      "required": [
+        "bancoId",
+        "finalidade"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{username}": {
+      "schema": "User",
+      "description": "Documentos de usuários com perfil, progresso de simulados e caderno de erros"
+    },
+    "/bancos/{bancoId}": {
+      "schema": "Banco",
+      "description": "Bancos de questões e provas enviadas sincronizadas"
+    }
+  }
+}

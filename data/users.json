@@ -1,0 +1,107 @@
+{
+  "aluno": {
+    "password": "123",
+    "profile": {
+      "id": "user_demo",
+      "username": "aluno",
+      "nome": "Candidato Concurseiro",
+      "criadoEm": 1792286197650,
+      "simuladosConcluidos": 4,
+      "totalQuestoesRespondidas": 31,
+      "totalAcertos": 21,
+      "totalErros": 10,
+      "aproveitamentoGeral": 68,
+      "desempenhoPorMateria": {
+        "Raciocínio Lógico": {
+          "totalRespondidas": 10,
+          "porcentagem": 50,
+          "status": "critico",
+          "erros": 5,
+          "acertos": 5,
+          "materia": "Raciocínio Lógico"
+        },
+        "Língua Portuguesa": {
+          "status": "atencao",
+          "totalRespondidas": 10,
+          "porcentagem": 70,
+          "erros": 3,
+          "acertos": 7,
+          "materia": "Língua Portuguesa"
+        },
+        "Geral": {
+          "erros": 1,
+          "materia": "Geral",
+          "acertos": 0,
+          "status": "critico",
+          "porcentagem": 0,
+          "totalRespondidas": 1
+        },
+        "Direito Constitucional": {
+          "materia": "Direito Constitucional",
+          "erros": 1,
+          "status": "excelente",
+          "acertos": 9,
+          "totalRespondidas": 10,
+          "porcentagem": 90
+        }
+      },
+      "cadernoErros": [
+        {
+          "resposta_correta": "B) André não vai de ônibus; Marcelo vai de ônibus; Patrick não vai de carro; Otávio não vai de ônibus.",
+          "id": "err_1",
+          "materia": "Raciocínio Lógico",
+          "tipo": "multipla_escolha",
+          "sua_resposta": "Certo",
+          "data": 1792718208418,
+          "explicacao": "Premissa 3: Otávio não foi de ônibus (V) e Patrick não foi de carro (V). Premissa 2: Se Patrick não vai de carro (V), então Marcelo vai de ônibus (V). Logo, André não vai de ônibus.",
+          "finalidade": "PRF ADM",
+          "vezesErrada": 2,
+          "enunciado": "Se André vai de ônibus, então Marcelo não vai de ônibus. Se Patrick não vai de carro, então Marcelo vai de ônibus. Nem Otávio foi de ônibus, nem Patrick foi de carro."
+        }
+      ],
+      "historicoSimulados": [
+        {
+          "acertos": 0,
+          "pontuacaoCebraspe": 0,
+          "porcentagem": 0,
+          "data": 1792718208418,
+          "total": 1,
+          "erros": 1,
+          "titulo": "Treino do Caderno de Erros (1 Questões)",
+          "finalidade": "PRF ADM",
+          "id": "hist_1792718208418_dgxk"
+        },
+        {
+          "acertos": 5,
+          "total": 10,
+          "erros": 5,
+          "titulo": "Simulado PRF - Raciocínio Lógico",
+          "pontuacaoCebraspe": 0,
+          "id": "hist_demo_1",
+          "porcentagem": 50,
+          "finalidade": "PRF ADM",
+          "data": 1792545397650
+        }
+      ],
+      "progressoArquivos": {}
+    }
+  },
+  "candidato_mvo7anws": {
+    "password": "senha123",
+    "profile": {
+      "id": "user_mvo7ao28",
+      "username": "candidato_mvo7anws",
+      "nome": "Candidato Teste",
+      "criadoEm": 1792955305808,
+      "simuladosConcluidos": 0,
+      "totalQuestoesRespondidas": 0,
+      "totalAcertos": 0,
+      "totalErros": 0,
+      "aproveitamentoGeral": 0,
+      "desempenhoPorMateria": {},
+      "cadernoErros": [],
+      "historicoSimulados": [],
+      "progressoArquivos": {}
+    }
+  }
+}

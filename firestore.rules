@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    // Users collection: persistent across all devices
+    match /users/{username} {
+      allow read, write: if isValidId(username);
+    }
+
+    // Question banks collection: persistent across all devices
+    match /bancos/{bancoId} {
+      allow read, write: if isValidId(bancoId);
+    }
+  }
+}

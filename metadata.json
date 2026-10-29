@@ -1,0 +1,8 @@
+{
+  "name": "Simulado CEBRASPE & Concursos - Plataforma Interativa",
+  "description": "Plataforma inteligente de simulados com extração de questões via IA (Certo/Errado estilo CEBRASPE e Múltipla Escolha), feedback passo a passo em tempo real e protocolo JSON estrito.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
