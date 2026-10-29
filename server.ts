@@ -21,7 +21,8 @@ import {
   updateUserStatsWithSimulado,
   createDefaultUserProfile,
   updateFileProgressInUser,
-  resetFileProgressInUser
+  resetFileProgressInUser,
+  recordSingleQuestionAnswer
 } from './src/utils/authLogic.ts';
 import {
   getFirestoreUser,
@@ -371,6 +372,17 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// Aliases for user auth
+app.post('/api/user/login', (req, res, next) => {
+  req.url = '/api/auth/login';
+  app._router.handle(req, res, next);
+});
+
+app.post('/api/user/register', (req, res, next) => {
+  req.url = '/api/auth/register';
+  app._router.handle(req, res, next);
 });
 
 // 3. Get User Profile & Diagnostic Data
@@ -1000,39 +1012,58 @@ app.post('/api/simulado/responder', (req, res) => {
     session.erros = totalErros;
     session.puladas = totalPuladas;
 
-    // Track user file progress immediately after answering
-    if (session.username && session.fileId) {
+    // Real-time student statistics & file progress tracking
+    let updatedProfileForClient: UserProfile | undefined = undefined;
+    if (session.username) {
       try {
         const users = getUsersMap();
         const userRec = users[session.username];
         if (userRec) {
-          const origIdx = (session.originalIndices && session.originalIndices[targetIndex] !== undefined)
-            ? session.originalIndices[targetIndex]
-            : targetIndex;
+          // 1. Record single answer into user statistics (subject performance, hits, errors, cadernoErros)
+          userRec.profile = recordSingleQuestionAnswer(userRec.profile, {
+            enunciado: currentQuestion.enunciado || currentQuestion.texto,
+            texto_base: currentQuestion.texto_base,
+            tipo: currentQuestion.tipo,
+            materia: currentQuestion.materia || currentQuestion.assunto || 'Conhecimentos Gerais',
+            finalidade: currentQuestion.finalidade || 'Geral',
+            sua_resposta: resposta,
+            resposta_correta: currentQuestion.resposta_correta,
+            explicacao: currentQuestion.explicacao,
+            acertou
+          });
 
-          let totalFileQuestions = session.questoes.length;
-          const topicos = getTopicosAgrupados();
-          for (const t of topicos) {
-            const found = t.arquivos.find(a => a.id === session.fileId);
-            if (found) {
-              totalFileQuestions = found.totalQuestoes;
-              break;
+          // 2. Track per-file progress if fileId exists
+          if (session.fileId) {
+            const origIdx = (session.originalIndices && session.originalIndices[targetIndex] !== undefined)
+              ? session.originalIndices[targetIndex]
+              : targetIndex;
+
+            let totalFileQuestions = session.questoes.length;
+            const topicos = getTopicosAgrupados();
+            for (const t of topicos) {
+              const found = t.arquivos.find(a => a.id === session.fileId);
+              if (found) {
+                totalFileQuestions = found.totalQuestoes;
+                break;
+              }
             }
+
+            userRec.profile = updateFileProgressInUser(
+              userRec.profile,
+              session.fileId,
+              session.titulo.split(' • ')[0] || session.fileId,
+              session.questoes[0]?.finalidade || 'Geral',
+              totalFileQuestions,
+              origIdx,
+              acertou
+            );
           }
 
-          userRec.profile = updateFileProgressInUser(
-            userRec.profile,
-            session.fileId,
-            session.titulo.split(' • ')[0] || session.fileId,
-            session.questoes[0]?.finalidade || 'Geral',
-            totalFileQuestions,
-            origIdx,
-            acertou
-          );
+          updatedProfileForClient = userRec.profile;
           saveUserEverywhere(session.username, userRec).catch(e => console.warn(e));
         }
       } catch (err) {
-        console.warn('Could not update user file progress on answer:', err);
+        console.warn('Could not update user statistics on answer:', err);
       }
     }
 
@@ -1062,7 +1093,10 @@ app.post('/api/simulado/responder', (req, res) => {
           puladas: session.puladas
         }
       );
-      return res.json(payload);
+      return res.json({
+        ...payload,
+        updatedProfile: updatedProfileForClient
+      });
     }
 
     // Finished: build history
@@ -1074,6 +1108,8 @@ app.post('/api/simulado/responder', (req, res) => {
         texto: q.texto,
         texto_base: q.texto_base,
         tipo: q.tipo,
+        materia: q.materia || q.assunto || 'Conhecimentos Gerais',
+        finalidade: q.finalidade || 'Geral',
         sua_resposta: isPulada ? 'Pulada (Em branco)' : (resp ? resp.sua_resposta : 'Não respondida'),
         resposta_correta: q.resposta_correta,
         acertou: resp && !isPulada ? resp.acertou : false,
@@ -1105,6 +1141,7 @@ app.post('/api/simulado/responder', (req, res) => {
             historico,
             session.questoes[0]?.finalidade
           );
+          updatedProfileForClient = userRec.profile;
           saveUserEverywhere(session.username, userRec).catch(e => console.warn(e));
         }
       } catch (err) {
@@ -1112,7 +1149,10 @@ app.post('/api/simulado/responder', (req, res) => {
       }
     }
 
-    return res.json(finalPayload);
+    return res.json({
+      ...finalPayload,
+      updatedProfile: updatedProfileForClient
+    });
   } catch (error: any) {
     console.error('Error answering question:', error);
     res.status(500).json({
@@ -1262,7 +1302,9 @@ app.post('/api/simulado/finalizar', (req, res) => {
         resposta_correta: q.resposta_correta,
         acertou: resp && !isPulada ? resp.acertou : false,
         pulada: isPulada,
-        explicacao: q.explicacao
+        explicacao: q.explicacao,
+        materia: q.materia || q.assunto || 'Conhecimentos Gerais',
+        finalidade: q.finalidade || 'Geral'
       };
     });
 
@@ -1280,6 +1322,7 @@ app.post('/api/simulado/finalizar', (req, res) => {
       totalPuladas
     );
 
+    let updatedProfileForClient: any = null;
     if (session.username) {
       try {
         const users = getUsersMap();
@@ -1292,14 +1335,18 @@ app.post('/api/simulado/finalizar', (req, res) => {
             historico,
             session.questoes[0]?.finalidade
           );
-          saveUsersMap(users);
+          updatedProfileForClient = userRec.profile;
+          saveUserEverywhere(session.username, userRec).catch(e => console.warn(e));
         }
       } catch (err) {
         console.warn('Could not save user performance:', err);
       }
     }
 
-    return res.json(finalPayload);
+    return res.json({
+      ...finalPayload,
+      updatedProfile: updatedProfileForClient
+    });
   } catch (error: any) {
     console.error('Error finalizing simulado:', error);
     res.status(500).json({ error: error.message || 'Erro ao finalizar simulado' });

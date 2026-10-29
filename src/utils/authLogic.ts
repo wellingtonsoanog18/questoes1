@@ -10,12 +10,21 @@ export function calculateMateriaStatus(acertos: number, total: number): 'excelen
   return 'critico';
 }
 
-export function generateStudyDiagnosis(user: UserProfile): {
+export function generateStudyDiagnosis(user?: UserProfile | null): {
   materiasCriticas: DesempenhoMateria[];
   materiasBoas: DesempenhoMateria[];
   mensagemDiagnostico: string;
 } {
-  const materias = Object.values(user.desempenhoPorMateria);
+  if (!user) {
+    return {
+      materiasCriticas: [],
+      materiasBoas: [],
+      mensagemDiagnostico: 'Entre na sua conta para acompanhar seu diagnóstico pedagógico personalizado e caderno de erros.'
+    };
+  }
+
+  const materiasMap = user.desempenhoPorMateria || {};
+  const materias = Object.values(materiasMap);
   const materiasCriticas = materias.filter(m => m.status === 'critico' || m.status === 'atencao')
     .sort((a, b) => a.porcentagem - b.porcentagem);
   const materiasBoas = materias.filter(m => m.status === 'excelente' || m.status === 'bom')
@@ -25,10 +34,10 @@ export function generateStudyDiagnosis(user: UserProfile): {
   if (materiasCriticas.length > 0) {
     const piores = materiasCriticas.slice(0, 2).map(m => `${m.materia} (${m.porcentagem}%)`).join(' e ');
     mensagemDiagnostico = `Atenção prioritária necessária em: ${piores}. Recomendamos revisar a teoria dessas disciplinas e praticar mais questões do seu caderno de erros.`;
-  } else if (user.totalQuestoesRespondidas > 0) {
-    mensagemDiagnostico = `Excelente consistência! Seu aproveitamento geral é de ${user.aproveitamentoGeral}%. Mantenha o ritmo de revisões espaçadas.`;
+  } else if ((user.totalQuestoesRespondidas || 0) > 0) {
+    mensagemDiagnostico = `Excelente consistência! Seu aproveitamento geral é de ${user.aproveitamentoGeral || 0}%. Mantenha o ritmo de revisões e pratique simulados variados.`;
   } else {
-    mensagemDiagnostico = 'Realize seus primeiros simulados para gerar um diagnóstico completo dos pontos a melhorar.';
+    mensagemDiagnostico = 'Realize seus primeiros simulados para gerar um diagnóstico completo com seus pontos fortes e fracos.';
   }
 
   return {
@@ -36,6 +45,90 @@ export function generateStudyDiagnosis(user: UserProfile): {
     materiasBoas,
     mensagemDiagnostico
   };
+}
+
+export function recordSingleQuestionAnswer(
+  user: UserProfile,
+  params: {
+    enunciado: string;
+    texto_base?: string;
+    tipo: 'certo_errado' | 'multipla_escolha';
+    materia?: string;
+    finalidade?: string;
+    sua_resposta: string;
+    resposta_correta: string;
+    explicacao: string;
+    acertou: boolean;
+  }
+): UserProfile {
+  const updatedUser: UserProfile = JSON.parse(JSON.stringify(user));
+
+  if (!updatedUser.desempenhoPorMateria) {
+    updatedUser.desempenhoPorMateria = {};
+  }
+  if (!updatedUser.cadernoErros) {
+    updatedUser.cadernoErros = [];
+  }
+  if (!updatedUser.historicoSimulados) {
+    updatedUser.historicoSimulados = [];
+  }
+
+  const rawMateria = (params.materia && params.materia.trim()) || 'Conhecimentos Gerais';
+  const materia = rawMateria === 'Geral' ? 'Conhecimentos Gerais' : rawMateria;
+
+  if (!updatedUser.desempenhoPorMateria[materia]) {
+    updatedUser.desempenhoPorMateria[materia] = {
+      materia,
+      totalRespondidas: 0,
+      acertos: 0,
+      erros: 0,
+      porcentagem: 0,
+      status: 'atencao'
+    };
+  }
+
+  const stat = updatedUser.desempenhoPorMateria[materia];
+  stat.totalRespondidas += 1;
+  updatedUser.totalQuestoesRespondidas += 1;
+
+  if (params.acertou) {
+    stat.acertos += 1;
+    updatedUser.totalAcertos += 1;
+  } else {
+    stat.erros += 1;
+    updatedUser.totalErros += 1;
+
+    // Record in Caderno de Erros
+    const existingError = updatedUser.cadernoErros.find(e => e.enunciado === params.enunciado);
+    if (existingError) {
+      existingError.vezesErrada += 1;
+      existingError.sua_resposta = params.sua_resposta;
+      existingError.data = Date.now();
+    } else {
+      updatedUser.cadernoErros.unshift({
+        id: `err_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        data: Date.now(),
+        enunciado: params.enunciado,
+        texto_base: params.texto_base,
+        tipo: params.tipo,
+        materia,
+        finalidade: params.finalidade || 'Geral',
+        sua_resposta: params.sua_resposta,
+        resposta_correta: params.resposta_correta,
+        explicacao: params.explicacao,
+        vezesErrada: 1
+      });
+    }
+  }
+
+  stat.porcentagem = Math.round((stat.acertos / Math.max(1, stat.totalRespondidas)) * 100);
+  stat.status = calculateMateriaStatus(stat.acertos, stat.totalRespondidas);
+
+  updatedUser.aproveitamentoGeral = Math.round(
+    (updatedUser.totalAcertos / Math.max(1, updatedUser.totalQuestoesRespondidas)) * 100
+  );
+
+  return updatedUser;
 }
 
 export function updateUserStatsWithSimulado(
@@ -47,16 +140,20 @@ export function updateUserStatsWithSimulado(
 ): UserProfile {
   const updatedUser: UserProfile = JSON.parse(JSON.stringify(user));
 
-  updatedUser.simuladosConcluidos += 1;
-  updatedUser.totalQuestoesRespondidas += resultado.total_questoes;
-  updatedUser.totalAcertos += resultado.acertos;
-  const erros = resultado.erros ?? (resultado.total_questoes - resultado.acertos);
-  updatedUser.totalErros += erros;
-  updatedUser.aproveitamentoGeral = Math.round(
-    (updatedUser.totalAcertos / Math.max(1, updatedUser.totalQuestoesRespondidas)) * 100
-  );
+  if (!updatedUser.desempenhoPorMateria) {
+    updatedUser.desempenhoPorMateria = {};
+  }
+  if (!updatedUser.cadernoErros) {
+    updatedUser.cadernoErros = [];
+  }
+  if (!updatedUser.historicoSimulados) {
+    updatedUser.historicoSimulados = [];
+  }
+
+  updatedUser.simuladosConcluidos = (updatedUser.simuladosConcluidos || 0) + 1;
 
   // Add to historico
+  const erros = resultado.erros ?? (resultado.total_questoes - resultado.acertos);
   const historicoItem: HistoricoSimuladoItem = {
     id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     data: Date.now(),
@@ -70,15 +167,16 @@ export function updateUserStatsWithSimulado(
   };
   updatedUser.historicoSimulados.unshift(historicoItem);
 
-  // Update per-subject breakdown & Caderno de Erros
+  // Ensure all subjects and error log entries from this finished simulado are captured
   if (historico && Array.isArray(historico)) {
     for (const h of historico) {
-      // Do not count skipped questions as errors or record them in Caderno de Erros
       if (h.pulada || h.sua_resposta === 'Pulada (Em branco)' || h.sua_resposta === 'Não respondida' || h.sua_resposta === 'PULADA') {
         continue;
       }
 
-      const materia = 'Geral'; // Will be mapped or extracted
+      const rawMat = h.materia || (h as any).assunto || 'Conhecimentos Gerais';
+      const materia = rawMat === 'Geral' ? 'Conhecimentos Gerais' : rawMat;
+
       if (!updatedUser.desempenhoPorMateria[materia]) {
         updatedUser.desempenhoPorMateria[materia] = {
           materia,
@@ -89,20 +187,11 @@ export function updateUserStatsWithSimulado(
           status: 'atencao'
         };
       }
-      const stat = updatedUser.desempenhoPorMateria[materia];
-      stat.totalRespondidas += 1;
-      if (h.acertou) {
-        stat.acertos += 1;
-      } else {
-        stat.erros += 1;
 
-        // Record in Caderno de Erros
+      // If it's an error, guarantee it is logged in Caderno de Erros
+      if (!h.acertou) {
         const existingError = updatedUser.cadernoErros.find(e => e.enunciado === h.texto);
-        if (existingError) {
-          existingError.vezesErrada += 1;
-          existingError.sua_resposta = h.sua_resposta;
-          existingError.data = Date.now();
-        } else {
+        if (!existingError) {
           updatedUser.cadernoErros.unshift({
             id: `err_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
             data: Date.now(),
@@ -110,17 +199,30 @@ export function updateUserStatsWithSimulado(
             texto_base: h.texto_base,
             tipo: h.tipo,
             materia,
-            finalidade,
+            finalidade: h.finalidade || finalidade || 'Geral',
             sua_resposta: h.sua_resposta,
             resposta_correta: h.resposta_correta,
-            explicacao: h.explicacao,
+            explicacao: h.explicacao || '',
             vezesErrada: 1
           });
         }
       }
-      stat.porcentagem = Math.round((stat.acertos / Math.max(1, stat.totalRespondidas)) * 100);
-      stat.status = calculateMateriaStatus(stat.acertos, stat.totalRespondidas);
     }
+  }
+
+  // Recalculate status for all materias
+  for (const mKey of Object.keys(updatedUser.desempenhoPorMateria)) {
+    const mat = updatedUser.desempenhoPorMateria[mKey];
+    if (mat.totalRespondidas > 0) {
+      mat.porcentagem = Math.round((mat.acertos / mat.totalRespondidas) * 100);
+      mat.status = calculateMateriaStatus(mat.acertos, mat.totalRespondidas);
+    }
+  }
+
+  if (updatedUser.totalQuestoesRespondidas > 0) {
+    updatedUser.aproveitamentoGeral = Math.round(
+      (updatedUser.totalAcertos / updatedUser.totalQuestoesRespondidas) * 100
+    );
   }
 
   return updatedUser;

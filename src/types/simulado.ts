@@ -51,6 +51,7 @@ export interface RespostaQuestaoJSON {
     respondidas: number;
     total: number;
   };
+  updatedProfile?: any;
 }
 
 export interface FinalizadoJSON {
@@ -70,12 +71,15 @@ export interface FinalizadoJSON {
     texto: string;
     texto_base?: string;
     tipo: QuestionType;
+    materia?: string;
+    finalidade?: string;
     sua_resposta: string;
     resposta_correta: string;
     acertou: boolean;
     pulada?: boolean;
     explicacao: string;
   }>;
+  updatedProfile?: any;
 }
 
 export type BackendResponseJSON = RespostaQuestaoJSON | FinalizadoJSON;

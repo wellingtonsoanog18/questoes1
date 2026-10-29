@@ -42,7 +42,8 @@ import {
   FastForward,
   RotateCcw,
   User,
-  Sparkles
+  Sparkles,
+  TrendingUp
 } from 'lucide-react';
 
 export default function App() {
@@ -293,6 +294,14 @@ export default function App() {
 
       setCurrentResponse(data);
 
+      // Immediately synchronize user stats if returned by backend
+      if ((data as any).updatedProfile) {
+        setUserProfile((data as any).updatedProfile);
+        try {
+          localStorage.setItem('simulado_user_profile', JSON.stringify((data as any).updatedProfile));
+        } catch {}
+      }
+
       if (data.status === 'em_andamento') {
         const nextIndex = currentIndex + 1;
         setCurrentIndex(nextIndex);
@@ -315,7 +324,7 @@ export default function App() {
         if (currentStoredUser) {
           setTimeout(() => {
             refreshUserProfile(currentStoredUser);
-          }, 400);
+          }, 300);
         }
       }
     } catch (err: any) {
@@ -450,6 +459,13 @@ export default function App() {
           setPuladas(data.resultado.puladas ?? 0);
         }
 
+        if (data.updatedProfile) {
+          setUserProfile(data.updatedProfile);
+          try {
+            localStorage.setItem('simulado_user_profile', JSON.stringify(data.updatedProfile));
+          } catch {}
+        }
+
         const currentStoredUser = (() => {
           try {
             const raw = localStorage.getItem('simulado_user_profile');
@@ -461,7 +477,7 @@ export default function App() {
         if (currentStoredUser) {
           setTimeout(() => {
             refreshUserProfile(currentStoredUser);
-          }, 400);
+          }, 300);
         }
       }
     } catch (e: any) {
@@ -482,6 +498,31 @@ export default function App() {
     setUserProfile(null);
     localStorage.removeItem('simulado_user_profile');
     setProfileDrawerOpen(false);
+  };
+
+  const handleOpenProfile = () => {
+    if (userProfile?.username) {
+      refreshUserProfile(userProfile.username);
+    }
+    setProfileDrawerOpen(true);
+  };
+
+  const handleQuickDemoLogin = async () => {
+    try {
+      const resp = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'aluno', password: '123' })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.profile) {
+          handleLoginSuccess(data.profile);
+        }
+      }
+    } catch (e) {
+      console.warn('Demo login failed:', e);
+    }
   };
 
   // Launch training session with questions from user's Caderno de Erros
@@ -645,7 +686,7 @@ export default function App() {
             onNavigateToQuestion={handleNavigateToQuestion}
             userProfile={userProfile}
             onOpenAuth={() => setAuthModalOpen(true)}
-            onOpenProfile={() => setProfileDrawerOpen(true)}
+            onOpenProfile={handleOpenProfile}
           />
 
           {/* Feedback banner for previous question if evaluated */}
@@ -737,21 +778,32 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
-          {userProfile ? (
-            <button
-              onClick={() => setProfileDrawerOpen(true)}
-              className="hover:text-blue-300 text-slate-300 font-medium transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <User className="w-3.5 h-3.5 text-blue-400" />
-              <span>Diagnóstico & Erros ({userProfile.aproveitamentoGeral}% acertos)</span>
-            </button>
-          ) : (
+          <button
+            onClick={handleOpenProfile}
+            className="hover:text-blue-300 text-slate-300 font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+            title="Abrir Diagnóstico de Estudos por Disciplina e Caderno de Erros"
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
+            <span>
+              Diagnóstico de Estudos {userProfile ? `(${userProfile.aproveitamentoGeral}% acertos)` : ''}
+            </span>
+          </button>
+
+          {!userProfile ? (
             <button
               onClick={() => setAuthModalOpen(true)}
               className="hover:text-blue-300 text-slate-400 font-medium transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <User className="w-3.5 h-3.5 text-zinc-400" />
               <span>Entrar / Cadastrar Aluno</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleLogout}
+              className="hover:text-rose-400 text-slate-500 font-medium transition-colors cursor-pointer text-xs"
+              title="Encerrar sessão deste aluno"
+            >
+              Sair (@{userProfile.username})
             </button>
           )}
 
@@ -800,15 +852,15 @@ export default function App() {
       />
 
       {/* User Performance Drawer & Caderno de Erros */}
-      {userProfile && (
-        <UserPerformanceDrawer
-          isOpen={profileDrawerOpen}
-          onClose={() => setProfileDrawerOpen(false)}
-          profile={userProfile}
-          onLogout={handleLogout}
-          onStartCadernoErros={handleStartCadernoErros}
-        />
-      )}
+      <UserPerformanceDrawer
+        isOpen={profileDrawerOpen}
+        onClose={() => setProfileDrawerOpen(false)}
+        profile={userProfile}
+        onLogout={handleLogout}
+        onStartCadernoErros={handleStartCadernoErros}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onQuickDemoLogin={handleQuickDemoLogin}
+      />
 
       {/* Exit confirmation modal */}
       {exitModalOpen && (

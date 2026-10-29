@@ -1,5 +1,5 @@
 import React from 'react';
-import { Share2, X, Check, FileText, User, FastForward } from 'lucide-react';
+import { Share2, X, Check, FileText, User, FastForward, TrendingUp } from 'lucide-react';
 import { UserProfile } from '../types/auth';
 
 interface SimuladoHeaderProps {
@@ -48,22 +48,35 @@ export const SimuladoHeader: React.FC<SimuladoHeaderProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Dedicated Diagnóstico de Estudos button */}
+          <button
+            onClick={onOpenProfile}
+            aria-label="Diagnóstico de Estudos"
+            title="Abrir Diagnóstico de Estudos, Estatísticas e Caderno de Erros"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-xs text-blue-300 font-medium transition-colors cursor-pointer"
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
+            <span className="font-semibold">Diagnóstico</span>
+            {userProfile && (
+              <span className="font-bold text-blue-300 bg-blue-950/70 px-1.5 py-0.2 rounded-full border border-blue-800/50 text-[10px]">
+                {userProfile.aproveitamentoGeral}%
+              </span>
+            )}
+          </button>
+
           {/* User profile button or login prompt */}
           {userProfile ? (
             <button
               onClick={onOpenProfile}
-              aria-label="Perfil do Aluno e Caderno de Erros"
-              title="Abrir Diagnóstico de Estudos e Caderno de Erros"
-              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-xs text-blue-300 font-medium transition-colors cursor-pointer"
+              aria-label="Perfil do Aluno"
+              title={`Aluno: ${userProfile.nome} (@${userProfile.username})`}
+              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full bg-zinc-800/80 hover:bg-zinc-700/80 border border-zinc-700/60 text-xs text-slate-200 font-medium transition-colors cursor-pointer"
             >
               <span className="w-5 h-5 rounded-full bg-blue-600/30 border border-blue-400/40 flex items-center justify-center font-bold text-[11px] text-blue-200">
                 {userProfile.nome.charAt(0).toUpperCase()}
               </span>
-              <span className="max-w-[80px] sm:max-w-[120px] truncate hidden xs:inline">
+              <span className="max-w-[70px] sm:max-w-[90px] truncate hidden md:inline">
                 {userProfile.nome.split(' ')[0]}
-              </span>
-              <span className="font-bold text-blue-400 bg-blue-950/60 px-1.5 py-0.2 rounded-full border border-blue-800/40 text-[10px]">
-                {userProfile.aproveitamentoGeral}%
               </span>
             </button>
           ) : (
@@ -71,7 +84,7 @@ export const SimuladoHeader: React.FC<SimuladoHeaderProps> = ({
               onClick={onOpenAuth}
               aria-label="Entrar na conta"
               title="Entrar ou criar conta para gravar progresso"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/60 text-xs text-slate-200 font-medium transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/60 text-xs text-slate-200 font-medium transition-colors cursor-pointer"
             >
               <User className="w-3.5 h-3.5 text-blue-400" />
               <span>Entrar</span>

@@ -7,80 +7,88 @@
       "nome": "Candidato Concurseiro",
       "criadoEm": 1792286197650,
       "simuladosConcluidos": 4,
-      "totalQuestoesRespondidas": 31,
-      "totalAcertos": 21,
+      "totalQuestoesRespondidas": 32,
+      "totalAcertos": 22,
       "totalErros": 10,
-      "aproveitamentoGeral": 68,
+      "aproveitamentoGeral": 69,
       "desempenhoPorMateria": {
-        "Raciocínio Lógico": {
-          "totalRespondidas": 10,
-          "porcentagem": 50,
+        "Geral": {
           "status": "critico",
+          "totalRespondidas": 1,
+          "acertos": 0,
+          "materia": "Geral",
+          "erros": 1,
+          "porcentagem": 0
+        },
+        "Raciocínio Lógico": {
           "erros": 5,
-          "acertos": 5,
-          "materia": "Raciocínio Lógico"
+          "totalRespondidas": 10,
+          "status": "critico",
+          "porcentagem": 50,
+          "materia": "Raciocínio Lógico",
+          "acertos": 5
         },
         "Língua Portuguesa": {
           "status": "atencao",
-          "totalRespondidas": 10,
           "porcentagem": 70,
-          "erros": 3,
+          "totalRespondidas": 10,
           "acertos": 7,
-          "materia": "Língua Portuguesa"
-        },
-        "Geral": {
-          "erros": 1,
-          "materia": "Geral",
-          "acertos": 0,
-          "status": "critico",
-          "porcentagem": 0,
-          "totalRespondidas": 1
+          "materia": "Língua Portuguesa",
+          "erros": 3
         },
         "Direito Constitucional": {
-          "materia": "Direito Constitucional",
-          "erros": 1,
           "status": "excelente",
-          "acertos": 9,
           "totalRespondidas": 10,
-          "porcentagem": 90
+          "materia": "Direito Constitucional",
+          "acertos": 9,
+          "porcentagem": 90,
+          "erros": 1
+        },
+        "Frações e Efetivo": {
+          "acertos": 1,
+          "erros": 0,
+          "materia": "Frações e Efetivo",
+          "porcentagem": 100,
+          "status": "excelente",
+          "totalRespondidas": 1
         }
       },
       "cadernoErros": [
         {
           "resposta_correta": "B) André não vai de ônibus; Marcelo vai de ônibus; Patrick não vai de carro; Otávio não vai de ônibus.",
-          "id": "err_1",
-          "materia": "Raciocínio Lógico",
-          "tipo": "multipla_escolha",
-          "sua_resposta": "Certo",
           "data": 1792718208418,
+          "sua_resposta": "Certo",
+          "tipo": "multipla_escolha",
           "explicacao": "Premissa 3: Otávio não foi de ônibus (V) e Patrick não foi de carro (V). Premissa 2: Se Patrick não vai de carro (V), então Marcelo vai de ônibus (V). Logo, André não vai de ônibus.",
+          "enunciado": "Se André vai de ônibus, então Marcelo não vai de ônibus. Se Patrick não vai de carro, então Marcelo vai de ônibus. Nem Otávio foi de ônibus, nem Patrick foi de carro.",
+          "materia": "Raciocínio Lógico",
           "finalidade": "PRF ADM",
-          "vezesErrada": 2,
-          "enunciado": "Se André vai de ônibus, então Marcelo não vai de ônibus. Se Patrick não vai de carro, então Marcelo vai de ônibus. Nem Otávio foi de ônibus, nem Patrick foi de carro."
+          "id": "err_1",
+          "vezesErrada": 2
         }
       ],
       "historicoSimulados": [
         {
-          "acertos": 0,
           "pontuacaoCebraspe": 0,
-          "porcentagem": 0,
-          "data": 1792718208418,
-          "total": 1,
-          "erros": 1,
-          "titulo": "Treino do Caderno de Erros (1 Questões)",
           "finalidade": "PRF ADM",
-          "id": "hist_1792718208418_dgxk"
+          "data": 1792718208418,
+          "id": "hist_1792718208418_dgxk",
+          "acertos": 0,
+          "total": 1,
+          "porcentagem": 0,
+          "erros": 1,
+          "titulo": "Treino do Caderno de Erros (1 Questões)"
         },
         {
-          "acertos": 5,
           "total": 10,
           "erros": 5,
-          "titulo": "Simulado PRF - Raciocínio Lógico",
-          "pontuacaoCebraspe": 0,
           "id": "hist_demo_1",
-          "porcentagem": 50,
+          "titulo": "Simulado PRF - Raciocínio Lógico",
+          "acertos": 5,
+          "pontuacaoCebraspe": 0,
+          "data": 1792545397650,
           "finalidade": "PRF ADM",
-          "data": 1792545397650
+          "porcentagem": 50
         }
       ],
       "progressoArquivos": {}
