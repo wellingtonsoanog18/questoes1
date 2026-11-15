@@ -64,32 +64,84 @@
       "properties": {
         "bancoId": {
           "type": "string",
-          "description": "Identificador do banco"
+          "description": "Identificador do banco",
+          "maxLength": 128
         },
         "filename": {
           "type": "string",
-          "description": "Nome do arquivo"
+          "description": "Nome do arquivo",
+          "maxLength": 256
         },
         "arquivo_origem": {
           "type": "string",
-          "description": "Nome de origem"
+          "description": "Nome de origem",
+          "maxLength": 256
         },
         "title": {
           "type": "string",
-          "description": "Título da prova ou simulado"
+          "description": "Título da prova ou simulado",
+          "maxLength": 256
         },
         "finalidade": {
           "type": "string",
-          "description": "Finalidade / tópico (TRT, PRF, etc.)"
+          "description": "Finalidade / tópico (TRT, PRF, etc.)",
+          "maxLength": 128
         },
         "totalQuestoes": {
           "type": "number",
           "description": "Quantidade de questões"
+        },
+        "disciplinas": {
+          "type": "array",
+          "description": "Resumo das disciplinas contidas no banco"
+        },
+        "isChunked": {
+          "type": "boolean",
+          "description": "Indica se o conteúdo foi fragmentado em subdocumentos para arquivos grandes"
+        },
+        "chunkCount": {
+          "type": "number",
+          "description": "Quantidade de fragmentos na subcoleção chunks"
+        },
+        "data": {
+          "type": "object",
+          "description": "Conteúdo completo do banco de questões quando cabe em um único documento"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "Usuário que enviou o arquivo"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Timestamp de criação"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Timestamp da última atualização"
         }
       },
       "required": [
         "bancoId",
         "finalidade"
+      ]
+    },
+    "BancoChunk": {
+      "title": "BancoChunk",
+      "description": "Fragmento de um banco de questões grande armazenado em subcoleção",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "number",
+          "description": "Índice sequencial do fragmento"
+        },
+        "payload": {
+          "type": "string",
+          "description": "Trecho serializado do conteúdo do banco"
+        }
+      },
+      "required": [
+        "index",
+        "payload"
       ]
     }
   },
@@ -101,6 +153,10 @@
     "/bancos/{bancoId}": {
       "schema": "Banco",
       "description": "Bancos de questões e provas enviadas sincronizadas"
+    },
+    "/bancos/{bancoId}/chunks/{chunkId}": {
+      "schema": "BancoChunk",
+      "description": "Fragmentos para bancos de questões acima do limite de 1MB por documento"
     }
   }
 }

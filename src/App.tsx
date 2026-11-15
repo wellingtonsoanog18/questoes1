@@ -15,9 +15,6 @@ import {
   DocumentUploadModal
 } from './components/DocumentUploadModal';
 import {
-  JsonProtocolViewer
-} from './components/JsonProtocolViewer';
-import {
   AuthModal
 } from './components/AuthModal';
 import {
@@ -65,7 +62,6 @@ export default function App() {
   const [questionResults, setQuestionResults] = useState<Array<boolean | 'pulada' | null>>([]);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [lastUserAnswer, setLastUserAnswer] = useState<string | null>(null);
 
   // User Authentication & Performance Profile
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
@@ -244,7 +240,6 @@ export default function App() {
 
     setIsSubmitting(true);
     setErrorMessage(null);
-    setLastUserAnswer(selectedOption);
 
     try {
       const response = await fetch('/api/simulado/responder', {
@@ -819,12 +814,6 @@ export default function App() {
           </button>
         </div>
       </footer>
-
-      {/* Floating JSON Protocol Debug Viewer */}
-      <JsonProtocolViewer
-        currentJson={currentResponse}
-        lastUserAnswer={lastUserAnswer}
-      />
 
       {/* Document Upload & Preset Modal */}
       <DocumentUploadModal

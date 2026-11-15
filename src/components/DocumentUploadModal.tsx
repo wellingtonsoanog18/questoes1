@@ -228,7 +228,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               filename: file.name,
               fileBase64: base64,
               customTitle: titleToUse,
-              finalidadeOverride: finToUse
+              finalidadeOverride: finToUse,
+              username: userProfile?.username
             })
           });
 
@@ -318,7 +319,8 @@ export const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
         body: JSON.stringify({
           jsonText: pastedText,
           customTitle: titleToUse,
-          finalidadeOverride: finToUse
+          finalidadeOverride: finToUse,
+          username: userProfile?.username
         })
       });
 

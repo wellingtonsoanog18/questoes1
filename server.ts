@@ -27,7 +27,11 @@ import {
 import {
   getFirestoreUser,
   saveFirestoreUser,
-  StoredUserAccount
+  StoredUserAccount,
+  listFirestoreBancos,
+  saveFirestoreBanco,
+  deleteFirestoreBanco,
+  testFirestoreConnection
 } from './src/services/firebase.ts';
 import { SimuladoQuestion, SimuladoSession } from './src/types/simulado.ts';
 import { UserProfile } from './src/types/auth.ts';
@@ -159,6 +163,11 @@ function saveUsersMap(map: Record<string, UserRecord>) {
 }
 
 // Copy initial assets to data/bancos
+const SEED_BANCO_IDS = new Set([
+  'banco_questoes_prf_600',
+  'trt_direito_e_processo_trabalho'
+]);
+
 const prfAssetPath = path.join(process.cwd(), 'public/assets/aistudio/banco_questoes_completo_600_60d5dd71.json');
 const prfTarget = path.join(BANCOS_DIR, 'banco_questoes_prf_600.json');
 if (!fs.existsSync(prfTarget) && fs.existsSync(prfAssetPath)) {
@@ -169,6 +178,99 @@ const trtAssetPath = path.join(process.cwd(), 'public/modelo_questoes_por_finali
 const trtTarget = path.join(BANCOS_DIR, 'trt_direito_e_processo_trabalho.json');
 if (!fs.existsSync(trtTarget) && fs.existsSync(trtAssetPath)) {
   try { fs.copyFileSync(trtAssetPath, trtTarget); } catch {}
+}
+
+let lastBancosSyncAt = 0;
+let bancosSyncInFlight: Promise<void> | null = null;
+let hasSyncedBancosOnce = false;
+const BANCOS_SYNC_TTL_MS = 10_000;
+
+function buildSafeBancoId(finalidade: string, nameHint: string): string {
+  const safeFinalidade = finalidade.toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 24);
+  const safeName = (nameHint || 'questoes')
+    .toLowerCase()
+    .replace(/\.json$/i, '')
+    .replace(/[^a-z0-9_-]/g, '_')
+    .replace(/_+/g, '_')
+    .slice(0, 50);
+  const suffix = Date.now().toString(36);
+  return `${safeFinalidade}_${safeName}_${suffix}`.slice(0, 110);
+}
+
+async function ensureBancosSynced(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && hasSyncedBancosOnce && now - lastBancosSyncAt < BANCOS_SYNC_TTL_MS) {
+    return;
+  }
+  if (bancosSyncInFlight) {
+    return bancosSyncInFlight;
+  }
+
+  bancosSyncInFlight = (async () => {
+    try {
+      const cloudBancos = await listFirestoreBancos();
+      const cloudIds = new Set<string>();
+
+      // If this is the very first boot with empty Firestore, migrate any non-seed local files once
+      if (!hasSyncedBancosOnce && cloudBancos.length === 0) {
+        const localFiles = fs.readdirSync(BANCOS_DIR).filter(f => f.endsWith('.json'));
+        for (const file of localFiles) {
+          const id = file.replace(/\.json$/, '');
+          if (SEED_BANCO_IDS.has(id)) continue;
+          try {
+            const rawJson = JSON.parse(fs.readFileSync(path.join(BANCOS_DIR, file), 'utf8'));
+            const parsed = parseBancoQuestoesJson(rawJson, { filenameHint: file });
+            await saveFirestoreBanco({
+              bancoId: id,
+              filename: file,
+              arquivo_origem: rawJson.arquivo_origem || rawJson.arquivo_nome || file,
+              title: rawJson.descricao || id,
+              finalidade: parsed.finalidade || 'GERAL',
+              totalQuestoes: parsed.questoes.length,
+              disciplinas: parsed.disciplinas,
+              data: rawJson
+            });
+            cloudIds.add(id);
+          } catch (migErr) {
+            console.warn('Could not migrate local banco to Firestore:', file, migErr);
+          }
+        }
+      }
+
+      for (const cb of cloudBancos) {
+        if (!cb.bancoId || !cb.data) continue;
+        cloudIds.add(cb.bancoId);
+        const targetPath = path.join(BANCOS_DIR, `${cb.bancoId}.json`);
+        try {
+          fs.writeFileSync(targetPath, JSON.stringify(cb.data, null, 2), 'utf8');
+        } catch (writeErr) {
+          console.warn('Failed to write synced banco to local cache:', cb.bancoId, writeErr);
+        }
+      }
+
+      // Remove non-seed local files that were deleted in Firestore (e.g. deleted from another device)
+      if (hasSyncedBancosOnce || cloudBancos.length > 0) {
+        const localFiles = fs.readdirSync(BANCOS_DIR).filter(f => f.endsWith('.json'));
+        for (const file of localFiles) {
+          const id = file.replace(/\.json$/, '');
+          if (!SEED_BANCO_IDS.has(id) && !cloudIds.has(id)) {
+            try {
+              fs.unlinkSync(path.join(BANCOS_DIR, file));
+            } catch {}
+          }
+        }
+      }
+
+      hasSyncedBancosOnce = true;
+      lastBancosSyncAt = Date.now();
+    } catch (err) {
+      console.warn('Could not sync bancos from Firestore (using local disk cache):', err);
+    } finally {
+      bancosSyncInFlight = null;
+    }
+  })();
+
+  return bancosSyncInFlight;
 }
 
 interface ArquivoSalvo {
@@ -494,7 +596,8 @@ app.get('/api/modelo-json', (req, res) => {
 });
 
 // Get all topicos grouped with files and disciplines
-app.get('/api/topicos', (req, res) => {
+app.get('/api/topicos', async (req, res) => {
+  await ensureBancosSynced();
   const topicos = getTopicosAgrupados().map(t => ({
     finalidade: t.finalidade,
     totalQuestoes: t.totalQuestoes,
@@ -511,10 +614,10 @@ app.get('/api/topicos', (req, res) => {
   res.json({ topicos });
 });
 
-// Upload and save a new banco to disk permanently
-app.post('/api/bancos/upload', (req, res) => {
+// Upload and save a new banco to disk AND Firestore permanently
+app.post('/api/bancos/upload', async (req, res) => {
   try {
-    const { filename, fileBase64, jsonText, customTitle, finalidadeOverride } = req.body;
+    const { filename, fileBase64, jsonText, customTitle, finalidadeOverride, username } = req.body;
     let jsonContent: any = null;
     let rawStr = '';
 
@@ -567,25 +670,34 @@ app.post('/api/bancos/upload', (req, res) => {
       jsonContent.arquivo_origem = filename;
     }
 
-    const safeFinalidade = finalidade.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-    const safeName = (filename || customTitle || 'questoes')
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, '_')
-      .replace(/_+/g, '_')
-      .replace(/\.json$/, '');
-
-    const bancoId = `${safeFinalidade}_${safeName}_${Date.now().toString(36)}`;
+    const bancoId = buildSafeBancoId(finalidade, filename || customTitle || 'questoes');
     const targetFile = path.join(BANCOS_DIR, `${bancoId}.json`);
+    const title = customTitle || filename || `Banco ${finalidade}`;
+    const arquivoOrigem = filename || `${bancoId}.json`;
 
     fs.writeFileSync(targetFile, JSON.stringify(jsonContent, null, 2), 'utf8');
+
+    // Persist in Firestore so it survives container restarts and works across all devices
+    await saveFirestoreBanco({
+      bancoId,
+      filename: `${bancoId}.json`,
+      arquivo_origem: arquivoOrigem,
+      title,
+      finalidade,
+      totalQuestoes: parsed.questoes.length,
+      disciplinas: parsed.disciplinas,
+      data: jsonContent,
+      uploadedBy: username ? String(username).trim().toLowerCase() : undefined
+    });
+    lastBancosSyncAt = Date.now();
 
     res.json({
       success: true,
       bancoId,
       finalidade,
-      arquivo_origem: filename || `${bancoId}.json`,
+      arquivo_origem: arquivoOrigem,
       filename: `${bancoId}.json`,
-      title: customTitle || filename || `Banco ${finalidade}`,
+      title,
       totalQuestoes: parsed.questoes.length,
       disciplinas: parsed.disciplinas
     });
@@ -595,30 +707,46 @@ app.post('/api/bancos/upload', (req, res) => {
   }
 });
 
-// Delete an uploaded file/banco from disk
-app.delete('/api/bancos/:id', (req, res) => {
+// Delete an uploaded file/banco from disk AND Firestore
+app.delete('/api/bancos/:id', async (req, res) => {
   try {
     const rawId = req.params.id;
     if (!rawId) {
       return res.status(400).json({ error: 'ID do arquivo não especificado' });
     }
 
-    const cleanId = path.basename(rawId);
-    let targetPath = path.join(BANCOS_DIR, cleanId.endsWith('.json') ? cleanId : `${cleanId}.json`);
+    const cleanId = path.basename(rawId).replace(/\.json$/i, '');
+    let targetPath = path.join(BANCOS_DIR, `${cleanId}.json`);
+    let deletedLocal = false;
 
     if (!fs.existsSync(targetPath)) {
       const allFiles = fs.readdirSync(BANCOS_DIR);
       const found = allFiles.find(
-        f => f === cleanId || f.replace(/\.json$/, '') === cleanId || f.toLowerCase() === cleanId.toLowerCase()
+        f => f === cleanId || f.replace(/\.json$/, '') === cleanId || f.toLowerCase() === `${cleanId}.json`.toLowerCase()
       );
       if (found) {
         targetPath = path.join(BANCOS_DIR, found);
-      } else {
-        return res.status(404).json({ error: 'Arquivo não encontrado para exclusão' });
       }
     }
 
-    fs.unlinkSync(targetPath);
+    if (fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+      deletedLocal = true;
+    }
+
+    let deletedCloud = false;
+    try {
+      await deleteFirestoreBanco(cleanId);
+      deletedCloud = true;
+    } catch (cloudErr) {
+      console.warn('Could not delete banco from Firestore:', cloudErr);
+    }
+
+    if (!deletedLocal && !deletedCloud) {
+      return res.status(404).json({ error: 'Arquivo não encontrado para exclusão' });
+    }
+
+    lastBancosSyncAt = Date.now();
     res.json({ success: true, message: 'Arquivo excluído com sucesso' });
   } catch (err: any) {
     console.error('Error deleting banco file:', err);
@@ -626,29 +754,45 @@ app.delete('/api/bancos/:id', (req, res) => {
   }
 });
 
-app.post('/api/bancos/delete', (req, res) => {
+app.post('/api/bancos/delete', async (req, res) => {
   try {
     const rawId = req.body.id || req.body.filename;
     if (!rawId) {
       return res.status(400).json({ error: 'ID ou nome do arquivo não especificado' });
     }
 
-    const cleanId = path.basename(rawId);
-    let targetPath = path.join(BANCOS_DIR, cleanId.endsWith('.json') ? cleanId : `${cleanId}.json`);
+    const cleanId = path.basename(rawId).replace(/\.json$/i, '');
+    let targetPath = path.join(BANCOS_DIR, `${cleanId}.json`);
+    let deletedLocal = false;
 
     if (!fs.existsSync(targetPath)) {
       const allFiles = fs.readdirSync(BANCOS_DIR);
       const found = allFiles.find(
-        f => f === cleanId || f.replace(/\.json$/, '') === cleanId || f.toLowerCase() === cleanId.toLowerCase()
+        f => f === cleanId || f.replace(/\.json$/, '') === cleanId || f.toLowerCase() === `${cleanId}.json`.toLowerCase()
       );
       if (found) {
         targetPath = path.join(BANCOS_DIR, found);
-      } else {
-        return res.status(404).json({ error: 'Arquivo não encontrado para exclusão' });
       }
     }
 
-    fs.unlinkSync(targetPath);
+    if (fs.existsSync(targetPath)) {
+      fs.unlinkSync(targetPath);
+      deletedLocal = true;
+    }
+
+    let deletedCloud = false;
+    try {
+      await deleteFirestoreBanco(cleanId);
+      deletedCloud = true;
+    } catch (cloudErr) {
+      console.warn('Could not delete banco from Firestore:', cloudErr);
+    }
+
+    if (!deletedLocal && !deletedCloud) {
+      return res.status(404).json({ error: 'Arquivo não encontrado para exclusão' });
+    }
+
+    lastBancosSyncAt = Date.now();
     res.json({ success: true, message: 'Arquivo excluído com sucesso' });
   } catch (err: any) {
     console.error('Error deleting banco file:', err);
@@ -672,7 +816,8 @@ app.post('/api/bancos/restaurar-padroes', (_req, res) => {
 });
 
 // Get presets
-app.get('/api/presets', (req, res) => {
+app.get('/api/presets', async (req, res) => {
+  await ensureBancosSynced();
   const presets: any[] = [];
   const topicos = getTopicosAgrupados();
 
@@ -758,6 +903,7 @@ app.post('/api/simulado/iniciar', async (req, res) => {
     let activeFileId: string | undefined = requestedFileId;
     let titulo = customTitle || 'Simulado Personalizado';
 
+    await ensureBancosSynced();
     const topicos = getTopicosAgrupados();
 
     if (presetId && presetId.startsWith('topico-')) {
@@ -888,14 +1034,26 @@ app.post('/api/simulado/iniciar', async (req, res) => {
           titulo = customTitle || `${parsed.finalidade} - Simulado Banco de Questões`;
 
           try {
+            const fullParsed = parseBancoQuestoesJson(candidateJson);
             const finalidade = parsed.finalidade || 'GERAL';
             candidateJson.finalidade = finalidade;
-            const safeFinalidade = finalidade.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-            const safeName = (customTitle || 'questoes').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-            const generatedFileId = `${safeFinalidade}_${safeName}_${Date.now().toString(36)}`;
+            const generatedFileId = buildSafeBancoId(finalidade, customTitle || 'questoes');
             activeFileId = generatedFileId;
             const targetFile = path.join(BANCOS_DIR, `${generatedFileId}.json`);
             fs.writeFileSync(targetFile, JSON.stringify(candidateJson, null, 2), 'utf8');
+
+            await saveFirestoreBanco({
+              bancoId: generatedFileId,
+              filename: `${generatedFileId}.json`,
+              arquivo_origem: candidateJson.arquivo_origem || `${generatedFileId}.json`,
+              title: customTitle || `${finalidade} - Simulado Banco de Questões`,
+              finalidade,
+              totalQuestoes: fullParsed.questoes.length,
+              disciplinas: fullParsed.disciplinas,
+              data: candidateJson,
+              uploadedBy: cleanUser
+            });
+            lastBancosSyncAt = Date.now();
           } catch (e) {
             console.warn('Could not persist uploaded file:', e);
           }
@@ -1437,6 +1595,11 @@ async function startServer() {
       res.sendFile(path.resolve(distPath, 'index.html'));
     });
   }
+
+  // Validate Firestore connection and synchronize cloud question banks on boot
+  testFirestoreConnection()
+    .then(() => ensureBancosSynced(true))
+    .catch((err) => console.warn('Initial Firestore sync warning:', err));
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Simulado Server running on http://0.0.0.0:${PORT}`);

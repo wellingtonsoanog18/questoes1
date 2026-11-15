@@ -7,17 +7,24 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128;
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_.\\-]+$');
     }
 
     // Users collection: persistent across all devices
     match /users/{username} {
-      allow read, write: if isValidId(username);
+      allow get, create, update, delete: if isValidId(username);
+      allow list: if false;
     }
 
     // Question banks collection: persistent across all devices
     match /bancos/{bancoId} {
-      allow read, write: if isValidId(bancoId);
+      allow get, create, update, delete: if isValidId(bancoId);
+      allow list: if true;
+
+      match /chunks/{chunkId} {
+        allow get, create, update, delete: if isValidId(bancoId) && isValidId(chunkId);
+        allow list: if isValidId(bancoId);
+      }
     }
   }
 }
